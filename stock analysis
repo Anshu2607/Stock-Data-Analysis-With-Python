@@ -1,0 +1,77 @@
+# Question 1: Install and Import Required Libraries
+!pip install yfinance --upgrade --no-cache-dir
+import yfinance as yf
+import pandas as pd
+import matplotlib.pyplot as plt
+
+# Question 2: Extract Tesla Stock Data
+tesla = yf.Ticker("TSLA")
+tesla_data = tesla.history(period="max")
+tesla_data.reset_index(inplace=True)
+tesla_data.head()
+
+# Question 3: Extract Tesla Revenue Data using Web Scraping
+import requests
+from bs4 import BeautifulSoup
+
+url = "https://www.macrotrends.net/stocks/charts/TSLA/tesla/revenue"
+html_data = requests.get(url).text
+soup = BeautifulSoup(html_data, "html.parser")
+
+tesla_revenue = pd.DataFrame(columns=["Date", "Revenue"])
+for row in soup.find_all("table")[1].tbody.find_all("tr"):
+    col = row.find_all("td")
+    if col:
+        date = col[0].text.strip()
+        revenue = col[1].text.strip().replace("$", "").replace(",", "")
+        tesla_revenue = pd.concat([tesla_revenue, pd.DataFrame([[date, revenue]], columns=["Date", "Revenue"])], ignore_index=True)
+
+tesla_revenue.dropna(inplace=True)
+tesla_revenue = tesla_revenue[tesla_revenue['Revenue'] != ""]
+tesla_revenue.tail()
+
+# Question 4: Extract GameStop Revenue Data using Web Scraping
+gme = yf.Ticker("GME")
+gme_data = gme.history(period="max")
+gme_data.reset_index(inplace=True)
+gme_data.head()
+
+url_gme = "https://www.macrotrends.net/stocks/charts/GME/gamestop/revenue"
+html_gme = requests.get(url_gme).text
+soup_gme = BeautifulSoup(html_gme, "html.parser")
+
+gme_revenue = pd.DataFrame(columns=["Date", "Revenue"])
+for row in soup_gme.find_all("table")[1].tbody.find_all("tr"):
+    col = row.find_all("td")
+    if col:
+        date = col[0].text.strip()
+        revenue = col[1].text.strip().replace("$", "").replace(",", "")
+        gme_revenue = pd.concat([gme_revenue, pd.DataFrame([[date, revenue]], columns=["Date", "Revenue"])], ignore_index=True)
+
+gme_revenue.dropna(inplace=True)
+gme_revenue = gme_revenue[gme_revenue['Revenue'] != ""]
+gme_revenue.tail()
+
+# Question 5 & 6: Plotting Function
+def make_graph(stock_data, revenue_data, stock, title):
+    fig, ax1 = plt.subplots(figsize=(14,6))
+
+    ax1.plot(stock_data['Date'], stock_data['Close'], 'r-', label='Stock Price')
+    ax1.set_ylabel('Stock Price ($)', color='red')
+    ax1.set_title(title)
+    ax1.tick_params(axis='y', labelcolor='red')
+
+    ax2 = ax1.twinx()
+    revenue_data['Revenue'] = pd.to_numeric(revenue_data['Revenue'], errors='coerce')
+    ax2.plot(revenue_data['Date'], revenue_data['Revenue'], 'b-', label='Revenue')
+    ax2.set_ylabel('Revenue ($ Millions)', color='blue')
+    ax2.tick_params(axis='y', labelcolor='blue')
+
+    fig.tight_layout()
+    plt.show()
+
+# Plot Tesla Stock Graph
+make_graph(tesla_data, tesla_revenue, 'TSLA', 'Tesla Stock Price and Revenue')
+
+# Plot GameStop Stock Graph
+make_graph(gme_data, gme_revenue, 'GME', "GameStop Stock Price and Revenue")
